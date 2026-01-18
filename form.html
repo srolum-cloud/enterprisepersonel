@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Profesyonel Teslim Formu</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0/dist/signature_pad.umd.min.js"></script>
+    <style>
+        :root {
+            --primary-green: #005944;
+            --bg-light: #f3f4f6;
+            --border-color: #e5e7eb;
+            --text-dark: #1f2937;
+        }
+
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-light); padding: 40px 20px; display: flex; flex-direction: column; align-items: center; }
+
+        .main-card { background: white; border: 1px solid var(--border-color); border-radius: 12px; padding: 24px; width: 100%; max-width: 850px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); margin-bottom: 20px; }
+        .section-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; margin-bottom: 20px; color: var(--text-dark); opacity: 0.8; }
+
+        .type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 10px; }
+        .type-card { border: 2px solid #f3f4f6; border-radius: 12px; padding: 20px; text-align: center; cursor: pointer; transition: all 0.2s ease; }
+        .type-card.active { background-color: var(--primary-green); border-color: var(--primary-green); color: white; }
+
+        .input-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .field-group { display: flex; flex-direction: column; gap: 6px; }
+        .input-wrapper { display: flex; border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; }
+        .input-prefix { background: var(--primary-green); color: white; padding: 10px 12px; font-weight: 600; font-size: 12px; display: flex; align-items: center; }
+        input, select { width: 100%; border: none; padding: 10px 12px; outline: none; font-size: 14px; font-weight: 600; background: white; }
+        
+        /* Custom Input Style for non-prefix fields */
+        .bordered-input { border: 1px solid var(--border-color); border-radius: 8px; height: 40px; box-sizing: border-box; }
+
+        .signature-wrapper { border: 2px dashed #ccc; border-radius: 8px; background: #fff; position: relative; margin-top: 10px; }
+        canvas { width: 100%; height: 150px; cursor: crosshair; }
+        .sig-clear { position: absolute; top: 10px; right: 10px; background: #ef4444; color: white; border: none; padding: 4px 8px; border-radius: 4px; font-size: 11px; cursor: pointer; }
+
+        .btn-pdf { background: #111827; color: white; border: none; padding: 15px 30px; border-radius: 8px; font-weight: 700; cursor: pointer; margin-top: 20px; width: 100%; transition: 0.3s; font-size: 16px; }
+        .btn-pdf:hover { background: #000; }
+
+        /* PDF Render */
+        #pdf-render { background: white; width: 700px; padding: 50px; margin-top: 30px; border: 1px solid #ddd; min-height: 1000px; }
+        .pdf-header { text-align: center; margin-bottom: 30px; }
+        .pdf-logo { width: 140px; margin: 0 auto 20px auto; display: block; }
+        .pdf-title { font-size: 22px; font-weight: 800; text-transform: uppercase; margin: 10px 0; color: #000; }
+        .pdf-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; border-top: 1px solid #eee; padding-top: 15px; font-size: 13px; font-weight: 600; color: #333; }
+        .pdf-info-item { text-align: center; }
+        
+        .photo-gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-top: 25px; }
+        .photo-gallery img { width: 100%; height: 220px; object-fit: cover; border-radius: 4px; border: 1px solid #eee; }
+
+        .pdf-footer { margin-top: 50px; border-top: 2px solid #eee; padding-top: 20px; display: flex; justify-content: space-between; align-items: flex-end; }
+        .footer-column { width: 45%; display: flex; flex-direction: column; align-items: center; }
+        .sig-preview-img { width: 150px; height: 80px; object-fit: contain; display: none; }
+        .footer-line { border-bottom: 1px solid #333; width: 100%; height: 20px; margin-bottom: 5px; }
+        .footer-label { font-size: 11px; font-weight: 700; color: #666; text-transform: uppercase; }
+    </style>
+</head>
+<body>
+
+    <div class="main-card" style="margin-bottom: 10px; background: #f0f9f4; border-left: 4px solid var(--primary-green);">
+        <div class="section-title" style="margin-bottom: 0; color: var(--primary-green);">
+            👤 Personel: <span id="personnelDisplay">-</span>
+        </div>
+    </div>
+
+    <div class="main-card">
+        <div class="section-title">📋 FORM TÜRÜ SEÇİN</div>
+        <div class="type-grid">
+            <div class="type-card active" onclick="selectType(this, 'ÇIKIŞ FORMU')"><b>Çıkış Formu</b></div>
+            <div class="type-card" onclick="selectType(this, 'DÖNÜŞ FORMU')"><b>Dönüş Formu</b></div>
+        </div>
+    </div>
+
+    <div class="main-card">
+        <div class="section-title">📝 ARAÇ VE MÜŞTERİ BİLGİLERİ</div>
+        
+        <div class="input-row">
+            <div class="field-group">
+                <label>Plaka No *</label>
+                <div class="input-wrapper">
+                    <div class="input-prefix">Plaka:</div>
+                    <input type="text" id="plakaInput" placeholder="34 KSK 1912" oninput="updatePDF()">
+                </div>
+            </div>
+            <div class="field-group">
+                <label>Müşteri Ad Soyad *</label>
+                <input type="text" id="nameInput" class="bordered-input" placeholder="İSİM SOYİSİM" oninput="updatePDF()">
+            </div>
+            <div class="field-group">
+                <label>Tarih *</label>
+                <input type="date" id="tarihInput" class="bordered-input" onchange="updatePDF()">
+            </div>
+        </div>
+
+        <div class="input-row">
+            <div class="field-group">
+                <label>Kilometre *</label>
+                <div class="input-wrapper">
+                    <div class="input-prefix">KM:</div>
+                    <input type="number" id="kmInput" placeholder="1912" oninput="updatePDF()">
+                </div>
+            </div>
+            <div class="field-group">
+                <label>Yakıt Seviyesi *</label>
+                <select id="yakitInput" class="bordered-input" onchange="updatePDF()">
+                    <option value="E (Boş)">E (Boş)</option>
+                    <option value="1/8">1/8</option>
+                    <option value="1/4">1/4</option>
+                    <option value="3/8">3/8</option>
+                    <option value="H">H</option>
+                    <option value="5/8">5/8</option>
+                    <option value="3/4">3/4</option>
+                    <option value="7/8">7/8</option>
+                    <option value="F" selected>F</option>
+                </select>
+            </div>
+            <div class="field-group">
+                </div>
+        </div>
+
+        <div class="field-group">
+            <label>Müşteri İmzası</label>
+            <div class="signature-wrapper">
+                <button class="sig-clear" onclick="signaturePad.clear()">Temizle</button>
+                <canvas id="signature-pad"></canvas>
+            </div>
+        </div>
+
+        <div class="field-group" style="margin-top: 20px;">
+            <label>Araç Fotoğraflarını Seçin</label>
+            <input type="file" id="fileInput" multiple accept="image/*" style="padding: 10px; border: 1px dashed #ccc; border-radius: 8px;">
+        </div>
+
+        <button class="btn-pdf" onclick="generatePDF()">PDF BELGESİNİ OLUŞTUR VE İNDİR</button>
+    </div>
+
+    <div id="pdf-render">
+        <div class="pdf-header">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e9/Enterprise_Rent-A-Car_Logo.svg/960px-Enterprise_Rent-A-Car_Logo.svg.png" class="pdf-logo">
+            <div id="pdfTitle" class="pdf-title">ÇIKIŞ FORMU</div>
+            
+            <div class="pdf-info-grid">
+                <div class="pdf-info-item" id="pdfPlakaDisplay">Plaka: -----</div>
+                <div class="pdf-info-item" id="pdfTarihDisplay">Tarih: --.--.----</div>
+                <div class="pdf-info-item" id="pdfKmDisplay">Kilometre: -----</div>
+                <div class="pdf-info-item" id="pdfYakitDisplay">Yakıt Durumu: F (Dolu)</div>
+            </div>
+        </div>
+
+        <div id="pdfGallery" class="photo-gallery"></div>
+
+        <div class="pdf-footer">
+            <div class="footer-column">
+                <div id="pdfCustomerDisplay" style="font-size: 14px; font-weight: 700; margin-bottom: 5px;">-----</div>
+                <div class="footer-line"></div>
+                <div class="footer-label">Müşteri Ad Soyad</div>
+            </div>
+            <div class="footer-column">
+                <img id="pdfSigImage" class="sig-preview-img">
+                <div class="footer-line"></div>
+                <div class="footer-label">Müşteri İmzası</div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    const { jsPDF } = window.jspdf;
+    const canvas = document.getElementById('signature-pad');
+    const signaturePad = new SignaturePad(canvas);
+
+    // Session'dan personel bilgisi alma
+    let currentPersonnel = null;
+    window.addEventListener('DOMContentLoaded', function() {
+        const loggedInPersonnel = sessionStorage.getItem('loggedInPersonnel');
+        if (loggedInPersonnel) {
+            currentPersonnel = JSON.parse(loggedInPersonnel);
+            document.getElementById('personnelDisplay').textContent = currentPersonnel.name;
+        }
+    });
+
+    function resizeCanvas() {
+        const ratio = Math.max(window.devicePixelRatio || 1, 1);
+        canvas.width = canvas.offsetWidth * ratio;
+        canvas.height = canvas.offsetHeight * ratio;
+        canvas.getContext("2d").scale(ratio, ratio);
+        signaturePad.clear();
+    }
+    window.onresize = resizeCanvas;
+    resizeCanvas();
+
+    document.getElementById('tarihInput').valueAsDate = new Date();
+
+    function selectType(element, title) {
+        document.querySelectorAll('.type-card').forEach(c => c.classList.remove('active'));
+        element.classList.add('active');
+        document.getElementById('pdfTitle').innerText = title;
+    }
+
+    function updatePDF() {
+        const plaka = document.getElementById('plakaInput').value.toUpperCase() || '-----';
+        const name = document.getElementById('nameInput').value.toUpperCase() || '-----';
+        const km = document.getElementById('kmInput').value || '-----';
+        const yakit = document.getElementById('yakitInput').value;
+        const tarihRaw = document.getElementById('tarihInput').value;
+        const tarih = tarihRaw ? tarihRaw.split('-').reverse().join('.') : '--.--.----';
+        
+        document.getElementById('pdfPlakaDisplay').innerText = `Plaka: ${plaka}`;
+        document.getElementById('pdfTarihDisplay').innerText = `Tarih: ${tarih}`;
+        document.getElementById('pdfKmDisplay').innerText = `Kilometre: ${km} KM`;
+        document.getElementById('pdfYakitDisplay').innerText = `Yakıt Durumu: ${yakit}`;
+        document.getElementById('pdfCustomerDisplay').innerText = name;
+    }
+
+    document.getElementById('fileInput').addEventListener('change', function(e) {
+        const gallery = document.getElementById('pdfGallery');
+        gallery.innerHTML = '';
+        Array.from(e.target.files).forEach(file => {
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                const img = document.createElement('img');
+                img.src = ev.target.result;
+                gallery.appendChild(img);
+            }
+            reader.readAsDataURL(file);
+        });
+    });
+
+    async function generatePDF() {
+        if (!signaturePad.isEmpty()) {
+            const sigImage = document.getElementById('pdfSigImage');
+            sigImage.src = signaturePad.toDataURL();
+            sigImage.style.display = 'block';
+        }
+
+        const element = document.getElementById('pdf-render');
+        const canvasRender = await html2canvas(element, { scale: 2, useCORS: true });
+        const imgData = canvasRender.toDataURL('image/jpeg', 0.95);
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        
+        const imgWidth = 210; 
+        const pageHeight = 297; 
+        const imgHeight = (canvasRender.height * imgWidth) / canvasRender.width;
+        
+        let heightLeft = imgHeight;
+        let position = 0;
+
+        pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
+
+        while (heightLeft >= 0) {
+            position = heightLeft - imgHeight;
+            pdf.addPage();
+            pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight);
+            heightLeft -= pageHeight;
+        }
+
+        // ███ PERSONEL BİLGİSİNİ PDF'YE EKLEME ███
+        if (currentPersonnel && currentPersonnel.name) {
+            pdf.setFontSize(12);
+            pdf.setTextColor(0, 151, 80);
+            pdf.text(`Personel: ${currentPersonnel.name}`, 15, 290);
+        }
+
+        pdf.save(`${document.getElementById('plakaInput').value || 'Enterprise'}.pdf`);
+    }
+    
+    // İlk çalıştırma için güncelle
+    updatePDF();
+</script>
+</body>
+</html>
